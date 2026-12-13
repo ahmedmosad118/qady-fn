@@ -1,8 +1,11 @@
 <script setup>
 import {
   PhArrowLeft,
+  PhArrowsClockwise,
+  PhBookOpen,
   PhCheck,
   PhCheckCircle,
+  PhClock,
   PhEnvelopeSimple,
   PhEye,
   PhEyeSlash,
@@ -14,11 +17,14 @@ import {
   PhPlus,
   PhShieldCheck,
   PhShoppingBag,
+  PhTag,
   PhTicket,
   PhTrash,
+  PhTruck,
   PhUser,
   PhUserCircle,
   PhX,
+  PhXCircle,
 } from '@phosphor-icons/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -121,12 +127,21 @@ const ORDER_STATUS_CLASSES = {
 }
 
 const ORDER_STEPS = [
-  { key: 'pending', label: 'قيد المراجعة' },
-  { key: 'confirmed', label: 'مؤكد' },
-  { key: 'processing', label: 'قيد التجهيز' },
-  { key: 'shipped', label: 'تم الشحن' },
-  { key: 'delivered', label: 'تم التسليم' },
+  { key: 'pending', label: 'قيد المراجعة', icon: PhClock },
+  { key: 'confirmed', label: 'مؤكد', icon: PhCheck },
+  { key: 'processing', label: 'قيد التجهيز', icon: PhPackage },
+  { key: 'shipped', label: 'تم الشحن', icon: PhTruck },
+  { key: 'delivered', label: 'تم التسليم', icon: PhCheckCircle },
 ]
+
+const ORDER_STATUS_ICONS = {
+  pending: PhClock,
+  confirmed: PhCheck,
+  processing: PhPackage,
+  shipped: PhTruck,
+  delivered: PhCheckCircle,
+  cancelled: PhXCircle,
+}
 
 function orderStepIndex(status) {
   return ORDER_STEPS.findIndex((s) => s.key === status)
@@ -536,11 +551,13 @@ async function handleChangePassword() {
             </div>
             <button
               type="button"
-              class="btn-press cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-[#9E1B32] hover:text-[#9E1B32]"
+              :disabled="loadingData"
+              class="btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors hover:border-[#9E1B32] hover:text-[#9E1B32] disabled:opacity-50"
               style="border-color: var(--rule-strong); background-color: var(--paper);"
               @click="refreshOrders"
             >
-              تحديث الحالة
+              <PhArrowsClockwise class="text-sm" :class="loadingData ? 'animate-spin' : ''" aria-hidden="true" />
+              <span>تحديث الحالة</span>
             </button>
           </div>
 
@@ -561,75 +578,145 @@ async function handleChangePassword() {
             <article
               v-for="order in orders"
               :key="order.id"
-              class="rounded-2xl border p-5"
+              class="overflow-hidden rounded-2xl border shadow-xs"
               style="border-color: var(--rule); background-color: var(--paper);"
             >
-              <!-- Header -->
-              <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3.5" style="border-color: var(--rule);">
-                <div>
-                  <span class="font-mono text-sm font-bold text-[#9E1B32]" dir="ltr">
-                    {{ order.order_number || `#${order.id}` }}
-                  </span>
-                  <p class="mt-0.5 text-xs" style="color: var(--muted);">
-                    {{ formatOrderDate(order.created_at || order.date) }}
-                    <template v-if="order.governorate_name"> · {{ order.governorate_name }}</template>
-                  </p>
+              <!-- Order Header -->
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4" style="border-color: var(--rule); background-color: var(--surface);">
+                <div class="flex items-center gap-3">
+                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#9E1B32]/10 text-[#9E1B32]">
+                    <PhPackage weight="fill" class="text-xl" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-mono text-sm font-bold text-[#9E1B32]" dir="ltr">
+                        {{ order.order_number || `#${order.id}` }}
+                      </span>
+                      <span
+                        v-if="order.payment_method"
+                        class="rounded-md border px-2 py-0.5 text-[10px] font-semibold"
+                        style="border-color: var(--rule); color: var(--muted);"
+                      >
+                        {{ order.payment_method === 'card' ? 'بطاقة بنكية' : 'عند الاستلام' }}
+                      </span>
+                    </div>
+                    <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs" style="color: var(--muted);">
+                      <span>{{ formatOrderDate(order.created_at || order.date) }}</span>
+                      <template v-if="order.governorate_name">
+                        <span>·</span>
+                        <span class="inline-flex items-center gap-1">
+                          <PhMapPin weight="fill" class="text-[#C99A3E]" aria-hidden="true" />
+                          {{ order.governorate_name }}
+                        </span>
+                      </template>
+                    </p>
+                  </div>
                 </div>
+
                 <span
-                  class="rounded-xl px-3 py-1.5 text-xs font-bold"
+                  class="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold"
                   :class="ORDER_STATUS_CLASSES[order.status] || 'bg-slate-500/10 text-slate-600'"
                 >
-                  {{ ORDER_STATUS_LABELS[order.status] || order.status }}
-                </span>
-              </div>
-
-              <!-- Status Progress Steps -->
-              <div v-if="order.status !== 'cancelled'" class="mt-4 grid grid-cols-5 gap-1.5 text-center">
-                <div
-                  v-for="(step, idx) in ORDER_STEPS"
-                  :key="step.key"
-                  class="flex flex-col items-center gap-1"
-                >
-                  <div
-                    class="h-1.5 w-full rounded-full transition-colors"
-                    :class="idx <= orderStepIndex(order.status) ? 'bg-[#9E1B32]' : 'bg-black/10'"
+                  <component
+                    :is="ORDER_STATUS_ICONS[order.status] || PhClock"
+                    weight="fill"
+                    class="text-sm"
+                    aria-hidden="true"
                   />
-                  <span
-                    class="text-[10px] font-bold"
-                    :style="idx <= orderStepIndex(order.status) ? { color: 'var(--ink)' } : { color: 'var(--muted)' }"
-                  >
-                    {{ step.label }}
-                  </span>
-                </div>
-              </div>
-              <div v-else class="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-700">
-                تم إلغاء هذا الطلب.
-              </div>
-
-              <!-- Items -->
-              <ul v-if="order.items && order.items.length" class="mt-4 space-y-2 border-t pt-3 text-xs" style="border-color: var(--rule);">
-                <li v-for="item in order.items" :key="item.id" class="flex items-center justify-between gap-2">
-                  <span class="font-semibold">{{ item.product_name }} × {{ item.qty }}</span>
-                  <span class="font-bold">{{ cart.formatPrice(item.line_total) }}</span>
-                </li>
-              </ul>
-
-              <!-- Notes from Admin -->
-              <p v-if="order.notes" class="mt-3 rounded-xl border px-3 py-2 text-xs" style="border-color: var(--rule); background-color: var(--surface); color: var(--muted);">
-                <strong style="color: var(--ink);">ملاحظات الإدارة:</strong> {{ order.notes }}
-              </p>
-
-              <!-- Totals -->
-              <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs" style="border-color: var(--rule);">
-                <div class="flex flex-wrap gap-3" style="color: var(--muted);">
-                  <span>الشحن: {{ cart.formatPrice(order.shipping_fee) }}</span>
-                  <span v-if="order.discount_amount > 0" class="text-emerald-700 font-semibold">
-                    خصم ({{ order.coupon_code }}): -{{ cart.formatPrice(order.discount_amount) }}
-                  </span>
-                </div>
-                <span class="text-sm font-bold text-[#9E1B32]">
-                  الإجمالي: {{ cart.formatPrice(order.total) }}
+                  <span>{{ ORDER_STATUS_LABELS[order.status] || order.status }}</span>
                 </span>
+              </div>
+
+              <div class="p-5">
+                <!-- Status Progress Stepper -->
+                <div v-if="order.status !== 'cancelled'" class="mb-5 grid grid-cols-5 gap-2">
+                  <div
+                    v-for="(step, idx) in ORDER_STEPS"
+                    :key="step.key"
+                    class="relative flex flex-col items-center text-center"
+                  >
+                    <div
+                      class="relative z-10 flex h-8 w-8 items-center justify-center rounded-full border text-sm transition-all"
+                      :class="
+                        idx < orderStepIndex(order.status)
+                          ? 'border-[#9E1B32] bg-[#9E1B32] text-white'
+                          : idx === orderStepIndex(order.status)
+                            ? 'border-[#9E1B32] bg-[#9E1B32] text-white ring-4 ring-[#9E1B32]/15'
+                            : 'border-black/15 bg-white text-black/35'
+                      "
+                    >
+                      <component :is="step.icon" weight="bold" aria-hidden="true" />
+                    </div>
+                    <div
+                      v-if="idx < ORDER_STEPS.length - 1"
+                      class="absolute top-4 end-1/2 h-0.5 w-full"
+                      :class="idx < orderStepIndex(order.status) ? 'bg-[#9E1B32]' : 'bg-black/10'"
+                    />
+                    <span
+                      class="mt-1.5 text-[11px] leading-tight"
+                      :class="idx <= orderStepIndex(order.status) ? 'font-bold' : 'font-medium'"
+                      :style="idx <= orderStepIndex(order.status) ? { color: 'var(--ink)' } : { color: 'var(--muted)' }"
+                    >
+                      {{ step.label }}
+                    </span>
+                  </div>
+                </div>
+                <div v-else class="mb-4 flex items-center gap-2 rounded-xl bg-red-500/10 px-3.5 py-2.5 text-xs font-bold text-red-700">
+                  <PhXCircle weight="fill" class="text-base shrink-0" aria-hidden="true" />
+                  <span>تم إلغاء هذا الطلب.</span>
+                </div>
+
+                <!-- Items List -->
+                <ul
+                  v-if="order.items && order.items.length"
+                  class="divide-y rounded-xl border text-xs"
+                  style="border-color: var(--rule); background-color: var(--surface);"
+                >
+                  <li
+                    v-for="item in order.items"
+                    :key="item.id"
+                    class="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                    style="border-color: var(--rule);"
+                  >
+                    <div class="flex min-w-0 items-center gap-2.5">
+                      <PhBookOpen class="shrink-0 text-sm text-[#C99A3E]" aria-hidden="true" />
+                      <span class="truncate font-semibold">{{ item.product_name }}</span>
+                      <span class="shrink-0 rounded-md bg-black/5 px-1.5 py-0.5 text-[11px] font-bold" style="color: var(--muted);">
+                        × {{ item.qty }}
+                      </span>
+                    </div>
+                    <span class="shrink-0 font-bold">{{ cart.formatPrice(item.line_total) }}</span>
+                  </li>
+                </ul>
+
+                <!-- Notes from Admin -->
+                <p
+                  v-if="order.notes"
+                  class="mt-3 rounded-xl border px-3.5 py-2.5 text-xs"
+                  style="border-color: var(--rule); background-color: var(--surface); color: var(--muted);"
+                >
+                  <strong style="color: var(--ink);">ملاحظات الإدارة:</strong> {{ order.notes }}
+                </p>
+
+                <!-- Totals Footer -->
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3.5 text-xs" style="border-color: var(--rule);">
+                  <div class="flex flex-wrap items-center gap-3" style="color: var(--muted);">
+                    <span class="inline-flex items-center gap-1">
+                      <PhTruck class="text-sm text-[#C99A3E]" aria-hidden="true" />
+                      الشحن: <strong style="color: var(--ink);">{{ cart.formatPrice(order.shipping_fee) }}</strong>
+                    </span>
+                    <span v-if="order.discount_amount > 0" class="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                      <PhTag weight="fill" class="text-sm" aria-hidden="true" />
+                      خصم ({{ order.coupon_code }}): -{{ cart.formatPrice(order.discount_amount) }}
+                    </span>
+                  </div>
+                  <div class="flex items-baseline gap-1.5">
+                    <span style="color: var(--muted);">الإجمالي:</span>
+                    <span class="text-base font-extrabold text-[#9E1B32]">
+                      {{ cart.formatPrice(order.total) }}
+                    </span>
+                  </div>
+                </div>
               </div>
             </article>
           </div>
