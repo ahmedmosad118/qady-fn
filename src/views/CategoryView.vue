@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppFooter from '@/components/AppFooter.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import BookCard from '@/components/BookCard.vue'
+import FilterSelect from '@/components/FilterSelect.vue'
 import { SPECIALTY_META } from '@/data/defaultBooks'
 import { useCatalogStore } from '@/stores/catalog'
 import { sanitizeText } from '@/utils/security'
@@ -17,6 +18,23 @@ const searchQuery = ref(sanitizeText(String(route.query.q || ''), 100))
 const selectedYear = ref('all')
 const selectedPublisher = ref('all')
 const sortBy = ref('featured')
+
+const yearOptions = computed(() => [
+  { value: 'all', label: 'كل السنوات' },
+  ...catalog.availableYears.map((y) => ({ value: String(y), label: `سنة ${y}` })),
+])
+
+const publisherOptions = computed(() => [
+  { value: 'all', label: 'كل الناشرين' },
+  ...catalog.availablePublishers.map((pub) => ({ value: pub, label: pub })),
+])
+
+const sortOptions = [
+  { value: 'featured', label: 'الأكثر طلباً' },
+  { value: 'newest', label: 'الأحدث إصداراً' },
+  { value: 'price-asc', label: 'السعر: من الأقل للأعلى' },
+  { value: 'price-desc', label: 'السعر: من الأعلى للأقل' },
+]
 
 watch(
   () => route.query.q,
@@ -247,22 +265,26 @@ function goSubcategory(subIdOrName) {
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
-            <select v-model="selectedYear" aria-label="تصفية حسب السنة" class="cursor-pointer rounded-xl border px-3.5 py-2.5 text-sm" style="border-color: var(--rule-strong); background-color: var(--paper); color: var(--ink);">
-              <option value="all">كل السنوات</option>
-              <option v-for="y in catalog.availableYears" :key="y" :value="String(y)">سنة {{ y }}</option>
-            </select>
+            <FilterSelect
+              v-model="selectedYear"
+              :options="yearOptions"
+              surface="var(--paper)"
+              aria-label="تصفية حسب السنة"
+            />
 
-            <select v-model="selectedPublisher" aria-label="تصفية حسب الناشر" class="cursor-pointer rounded-xl border px-3.5 py-2.5 text-sm" style="border-color: var(--rule-strong); background-color: var(--paper); color: var(--ink);">
-              <option value="all">كل الناشرين</option>
-              <option v-for="pub in catalog.availablePublishers" :key="pub" :value="pub">{{ pub }}</option>
-            </select>
+            <FilterSelect
+              v-model="selectedPublisher"
+              :options="publisherOptions"
+              surface="var(--paper)"
+              aria-label="تصفية حسب الناشر"
+            />
 
-            <select v-model="sortBy" aria-label="ترتيب الكتب" class="cursor-pointer rounded-xl border px-3.5 py-2.5 text-sm" style="border-color: var(--rule-strong); background-color: var(--paper); color: var(--ink);">
-              <option value="featured">الأكثر طلباً</option>
-              <option value="newest">الأحدث إصداراً</option>
-              <option value="price-asc">السعر: من الأقل للأعلى</option>
-              <option value="price-desc">السعر: من الأعلى للأقل</option>
-            </select>
+            <FilterSelect
+              v-model="sortBy"
+              :options="sortOptions"
+              surface="var(--paper)"
+              aria-label="ترتيب الكتب"
+            />
 
             <button
               type="button"

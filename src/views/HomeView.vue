@@ -18,12 +18,13 @@ import {
   PhSealCheck,
   PhSparkle,
 } from '@phosphor-icons/vue'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppFooter from '@/components/AppFooter.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import BookCard from '@/components/BookCard.vue'
 import BookCover from '@/components/BookCover.vue'
+import FilterSelect from '@/components/FilterSelect.vue'
 import { SPECIALTY_META } from '@/data/defaultBooks'
 import { inquiryService } from '@/services/orderService'
 import { useCartStore } from '@/stores/cart'
@@ -44,6 +45,30 @@ const selectedYear = ref('all')
 const selectedPublisher = ref('all')
 const sortBy = ref('featured')
 
+const yearOptions = computed(() => [
+  { value: 'all', label: 'كل السنوات' },
+  ...catalog.availableYears.map((y) => ({ value: String(y), label: `سنة ${y}` })),
+])
+
+const publisherOptions = computed(() => [
+  { value: 'all', label: 'كل الناشرين' },
+  ...catalog.availablePublishers.map((pub) => ({ value: pub, label: pub })),
+])
+
+const sortOptions = [
+  { value: 'featured', label: 'الأكثر طلباً' },
+  { value: 'newest', label: 'الأحدث إصداراً' },
+  { value: 'price-asc', label: 'السعر: من الأقل للأعلى' },
+  { value: 'price-desc', label: 'السعر: من الأعلى للأقل' },
+]
+
+const PAGE_SIZE = 12
+const visibleCount = ref(PAGE_SIZE)
+
+watch([selectedCategory, searchQuery, selectedYear, selectedPublisher, sortBy], () => {
+  visibleCount.value = PAGE_SIZE
+})
+
 const inquiry = reactive({ name: '', phone: '', msg: '' })
 const inquiryStatus = ref('')
 const inquiryError = ref(false)
@@ -60,7 +85,22 @@ const CATEGORY_ICON_MAP = {
 const featuredBooks = computed(() => catalog.books.slice(0, 3))
 const activeHeroBook = computed(() => featuredBooks.value[heroIdx.value] || catalog.books[0] || null)
 
+const MAX_VISIBLE_CATEGORIES = 8
+const showAllCategories = ref(false)
 const specialtyCategories = computed(() => catalog.parentCategories)
+const visibleCategories = computed(() =>
+  showAllCategories.value
+    ? specialtyCategories.value
+    : specialtyCategories.value.slice(0, MAX_VISIBLE_CATEGORIES),
+)
+const hasMoreCategories = computed(() => specialtyCategories.value.length > MAX_VISIBLE_CATEGORIES)
+
+const categoryGridClass = computed(() => {
+  const count = visibleCategories.value.length
+  if (count === 5) return 'sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5'
+  if (count === 3 || count === 6) return 'sm:grid-cols-2 lg:grid-cols-3'
+  return 'sm:grid-cols-2 lg:grid-cols-4'
+})
 
 const filteredBooks = computed(() => {
   const q = sanitizeText(searchQuery.value, 100).toLowerCase()
@@ -85,6 +125,13 @@ const filteredBooks = computed(() => {
   if (sortBy.value === 'price-desc') return [...list].sort((a, b) => b.price - a.price)
   return list
 })
+
+const visibleBooks = computed(() => filteredBooks.value.slice(0, visibleCount.value))
+const hasMoreBooks = computed(() => filteredBooks.value.length > visibleCount.value)
+
+function showMoreBooks() {
+  visibleCount.value += PAGE_SIZE
+}
 
 function countByCategory(cat) {
   return catalog.books.filter((b) => b.category === cat).length
@@ -314,9 +361,9 @@ async function submitInquiry() {
             </p>
           </div>
 
-          <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="mt-8 grid gap-4" :class="categoryGridClass">
             <RouterLink
-              v-for="cat in specialtyCategories"
+              v-for="cat in visibleCategories"
               :key="cat.id"
               :to="catalog.categoryRoute(cat.id)"
               class="flex flex-col justify-between rounded-2xl border p-5 text-start transition-all hover:-translate-y-1 hover:border-[#9E1B32] hover:shadow-lg"
@@ -353,6 +400,23 @@ async function submitInquiry() {
               </span>
             </RouterLink>
           </div>
+
+          <div v-if="hasMoreCategories" class="mt-8 text-center">
+            <button
+              type="button"
+              class="btn-press cursor-pointer inline-flex items-center gap-2 rounded-xl border px-6 py-3 text-sm font-bold transition-colors hover:border-[#9E1B32] hover:text-[#9E1B32]"
+              style="border-color: var(--rule-strong); background-color: var(--surface); color: var(--ink);"
+              @click="showAllCategories = !showAllCategories"
+            >
+              <span>
+                {{
+                  showAllCategories
+                    ? 'عرض عدد أقل'
+                    : `عرض جميع الأقسام (${specialtyCategories.length})`
+                }}
+              </span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -387,22 +451,23 @@ async function submitInquiry() {
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
-                <select v-model="selectedYear" aria-label="تصفية حسب السنة" class="cursor-pointer rounded-xl border px-3.5 py-2.5 text-sm" style="border-color: var(--rule-strong); background-color: var(--surface); color: var(--ink);">
-                  <option value="all">كل السنوات</option>
-                  <option v-for="y in catalog.availableYears" :key="y" :value="String(y)">سنة {{ y }}</option>
-                </select>
+                <FilterSelect
+                  v-model="selectedYear"
+                  :options="yearOptions"
+                  aria-label="تصفية حسب السنة"
+                />
 
-                <select v-model="selectedPublisher" aria-label="تصفية حسب الناشر" class="cursor-pointer rounded-xl border px-3.5 py-2.5 text-sm" style="border-color: var(--rule-strong); background-color: var(--surface); color: var(--ink);">
-                  <option value="all">كل الناشرين</option>
-                  <option v-for="pub in catalog.availablePublishers" :key="pub" :value="pub">{{ pub }}</option>
-                </select>
+                <FilterSelect
+                  v-model="selectedPublisher"
+                  :options="publisherOptions"
+                  aria-label="تصفية حسب الناشر"
+                />
 
-                <select v-model="sortBy" aria-label="ترتيب الكتب" class="cursor-pointer rounded-xl border px-3.5 py-2.5 text-sm" style="border-color: var(--rule-strong); background-color: var(--surface); color: var(--ink);">
-                  <option value="featured">الأكثر طلباً</option>
-                  <option value="newest">الأحدث إصداراً</option>
-                  <option value="price-asc">السعر: من الأقل للأعلى</option>
-                  <option value="price-desc">السعر: من الأعلى للأقل</option>
-                </select>
+                <FilterSelect
+                  v-model="sortBy"
+                  :options="sortOptions"
+                  aria-label="ترتيب الكتب"
+                />
               </div>
             </div>
 
@@ -423,9 +488,49 @@ async function submitInquiry() {
             </div>
           </div>
 
-          <div v-if="filteredBooks.length > 0" class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <BookCard v-for="book in filteredBooks" :key="book.id" :book="book" />
+          <div
+            v-if="catalog.loading && catalog.books.length === 0"
+            class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
+            aria-label="جارٍ تحميل الإصدارات"
+          >
+            <div
+              v-for="n in 8"
+              :key="n"
+              class="animate-pulse rounded-2xl border p-5"
+              style="border-color: var(--rule); background-color: var(--paper);"
+            >
+              <div class="flex items-center justify-between">
+                <div class="h-5 w-24 rounded-lg" style="background-color: var(--sheet);" />
+                <div class="h-6 w-6 rounded-lg" style="background-color: var(--sheet);" />
+              </div>
+              <div class="mx-auto my-5 h-52 w-36 rounded-lg" style="background-color: var(--sheet);" />
+              <div class="h-3 w-20 rounded" style="background-color: var(--sheet);" />
+              <div class="mt-2 h-4 w-full rounded" style="background-color: var(--sheet);" />
+              <div class="mt-1.5 h-3 w-2/3 rounded" style="background-color: var(--sheet);" />
+              <div class="mt-6 flex gap-2">
+                <div class="h-9 flex-1 rounded-xl" style="background-color: var(--sheet);" />
+                <div class="h-9 w-16 rounded-xl" style="background-color: var(--sheet);" />
+              </div>
+            </div>
           </div>
+
+          <template v-else-if="filteredBooks.length > 0">
+            <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <BookCard v-for="book in visibleBooks" :key="book.id" :book="book" />
+            </div>
+
+            <div v-if="hasMoreBooks" class="mt-10 text-center">
+              <button
+                type="button"
+                class="btn-press cursor-pointer inline-flex items-center gap-2 rounded-xl border px-6 py-3 text-sm font-bold transition-colors hover:border-[#9E1B32] hover:text-[#9E1B32]"
+                style="border-color: var(--rule-strong); background-color: var(--paper); color: var(--ink);"
+                @click="showMoreBooks"
+              >
+                <span>عرض المزيد ({{ filteredBooks.length - visibleBooks.length }} إصدار متبقي)</span>
+                <PhArrowDown class="text-base" aria-hidden="true" />
+              </button>
+            </div>
+          </template>
 
           <div v-else class="mt-8 rounded-2xl border px-6 py-14 text-center" style="border-color: var(--rule); background-color: var(--paper);">
             <p class="text-lg font-bold">لا توجد إصدارات مطابقة لبحثك</p>

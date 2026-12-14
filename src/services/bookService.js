@@ -40,6 +40,83 @@ export const bookService = {
     return buildFallbackHierarchy()
   },
 
+  async listCategoriesPage({ page = 1, perPage = 12, signal } = {}) {
+    if (HAS_API) {
+      try {
+        const params = new URLSearchParams({
+          page: String(page),
+          per_page: String(perPage),
+        })
+        const res = await apiRequest(`/store/categories?${params.toString()}`, { signal })
+        return {
+          items: Array.isArray(res?.data) ? res.data : [],
+          meta: res?.meta || null,
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') throw err
+      }
+    }
+    const fallback = buildFallbackHierarchy().parentCategories
+    const start = (Math.max(1, page) - 1) * perPage
+    const items = fallback.slice(start, start + perPage)
+    return {
+      items,
+      meta: {
+        current_page: page,
+        last_page: Math.max(1, Math.ceil(fallback.length / perPage)),
+        per_page: perPage,
+        total: fallback.length,
+        has_more: start + perPage < fallback.length,
+      },
+    }
+  },
+
+  async listBooksPage({
+    page = 1,
+    perPage = 12,
+    categoryId = 0,
+    search = '',
+    year = '',
+    publisher = '',
+    sort = 'featured',
+    signal,
+  } = {}) {
+    if (HAS_API) {
+      try {
+        const params = new URLSearchParams({
+          page: String(page),
+          per_page: String(perPage),
+          sort,
+        })
+        if (categoryId > 0) params.set('category_id', String(categoryId))
+        if (search) params.set('search', search)
+        if (year && year !== 'all') params.set('year', String(year))
+        if (publisher && publisher !== 'all') params.set('publisher', publisher)
+
+        const res = await apiRequest(`/store/books?${params.toString()}`, { signal })
+        return {
+          items: Array.isArray(res?.data) ? res.data : [],
+          meta: res?.meta || null,
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') throw err
+      }
+    }
+    const fallback = buildFallbackHierarchy().books
+    const start = (Math.max(1, page) - 1) * perPage
+    const items = fallback.slice(start, start + perPage)
+    return {
+      items,
+      meta: {
+        current_page: page,
+        last_page: Math.max(1, Math.ceil(fallback.length / perPage)),
+        per_page: perPage,
+        total: fallback.length,
+        has_more: start + perPage < fallback.length,
+      },
+    }
+  },
+
   async getRelatedBooks(bookId, signal) {
     if (!bookId) return []
     if (HAS_API) {

@@ -47,13 +47,15 @@ function handleAddToCart() {
       <div class="flex items-center justify-between gap-2">
         <span
           v-if="isInStock"
-          class="rounded-lg bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-700"
+          class="rounded-lg px-2.5 py-1 text-[11px] font-bold"
+          style="background-color: var(--badge-success-bg); color: var(--badge-success-ink);"
         >
           متاح: {{ book.available_qty ?? 1 }} نسخة
         </span>
         <span
           v-else
-          class="rounded-lg bg-red-500/10 px-2.5 py-1 text-[11px] font-bold text-red-700"
+          class="rounded-lg px-2.5 py-1 text-[11px] font-bold"
+          style="background-color: var(--badge-danger-bg); color: var(--badge-danger-ink);"
         >
           نفدت الكمية · Out of Stock
         </span>
@@ -74,16 +76,10 @@ function handleAddToCart() {
       </div>
 
       <div class="my-5 cursor-pointer" @click="openBookDetails">
-        <img
-          v-if="book.cover_image"
-          :src="book.cover_image"
-          :alt="book.title"
-          class="mx-auto h-52 w-36 rounded-lg object-cover shadow-md"
-        />
-        <BookCover v-else :book="book" size-class="h-52 w-36" />
+        <BookCover :book="book" size-class="h-52 w-36" />
       </div>
 
-      <span class="text-xs font-semibold text-[#C99A3E]">{{ book.category }}</span>
+      <span class="text-xs font-semibold" style="color: var(--gold-ink);">{{ book.category }}</span>
       <h3 class="mt-1 line-clamp-2 text-base font-bold leading-snug">
         <button
           type="button"
@@ -102,7 +98,7 @@ function handleAddToCart() {
     <div class="mt-5 border-t pt-4" style="border-color: var(--rule);">
       <div class="flex items-baseline justify-between gap-2">
         <div>
-          <span class="text-lg font-bold text-[#9E1B32]">{{ cart.formatPrice(book.price) }}</span>
+          <span class="text-lg font-bold" style="color: var(--accent);">{{ cart.formatPrice(book.price) }}</span>
           <span
             v-if="book.oldPrice"
             class="ms-1.5 text-xs line-through"
@@ -119,7 +115,8 @@ function handleAddToCart() {
           type="button"
           :disabled="!isInStock"
           class="btn-press flex-1 rounded-xl py-2.5 text-xs font-semibold transition-colors"
-          :class="isInStock ? 'cursor-pointer bg-[#9E1B32] text-white hover:bg-[#7D1426]' : 'cursor-not-allowed bg-black/10 text-black/45'"
+          :class="isInStock ? 'cursor-pointer bg-[#9E1B32] text-white hover:bg-[#7D1426]' : 'cursor-not-allowed'"
+          :style="isInStock ? {} : { backgroundColor: 'var(--sheet)', color: 'var(--muted)' }"
           @click="handleAddToCart"
         >
           {{ isInStock ? 'أضف للسلة' : 'غير متوفر حالياً' }}

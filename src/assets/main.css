@@ -10,6 +10,11 @@ html[data-mode="light"] {
   --accent: #9E1B32;
   --accent-hover: #7D1426;
   --gold: #C99A3E;
+  --gold-ink: #9A7121;
+  --badge-success-bg: rgba(16, 185, 129, 0.12);
+  --badge-success-ink: #047857;
+  --badge-danger-bg: rgba(239, 68, 68, 0.12);
+  --badge-danger-ink: #B91C1C;
   --navy: #162133;
   --forest: #1F3A2E;
   --rule: #E8E2D5;
@@ -26,6 +31,11 @@ html[data-mode="dark"] {
   --accent: #C99A3E;
   --accent-hover: #B0842E;
   --gold: #C99A3E;
+  --gold-ink: #E5BD63;
+  --badge-success-bg: rgba(16, 185, 129, 0.18);
+  --badge-success-ink: #6EE7B7;
+  --badge-danger-bg: rgba(239, 68, 68, 0.18);
+  --badge-danger-ink: #FCA5A5;
   --navy: #162133;
   --forest: #1F3A2E;
   --rule: rgba(255, 255, 255, 0.12);

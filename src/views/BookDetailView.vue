@@ -245,13 +245,7 @@ function goToCategory() {
                   </button>
                 </div>
 
-                <img
-                  v-if="book.cover_image"
-                  :src="book.cover_image"
-                  :alt="book.title"
-                  class="h-80 w-56 rounded-xl object-cover shadow-lg"
-                />
-                <BookCover v-else :book="book" size-class="h-80 w-56" />
+                <BookCover :book="book" size-class="h-80 w-56" />
               </div>
             </div>
 

@@ -337,12 +337,12 @@ async function handleChangePassword() {
         <div class="flex items-center gap-8 border-t border-white/15 pt-4 md:border-t-0 md:pt-0">
           <div class="text-center">
             <p class="text-2xl font-bold sm:text-3xl">{{ orders.length }}</p>
-            <p class="mt-0.5 text-xs text-white/75">الطلبات</p>
+            <p class="mt-0.5 text-xs text-white/85">الطلبات</p>
           </div>
           <div class="h-10 w-px bg-white/15" />
           <div class="text-center">
-            <p class="text-2xl font-bold text-[#C99A3E] sm:text-3xl">{{ cart.formatPrice(totalSpent) }}</p>
-            <p class="mt-0.5 text-xs text-white/75">إجمالي المشتريات</p>
+            <p class="text-2xl font-bold text-[#FDE68A] sm:text-3xl">{{ cart.formatPrice(totalSpent) }}</p>
+            <p class="mt-0.5 text-xs text-white/85">إجمالي المشتريات</p>
           </div>
         </div>
       </div>
@@ -741,6 +741,14 @@ async function handleChangePassword() {
           <div v-else-if="auth.availableCoupons.length === 0" class="mt-6 rounded-2xl border px-6 py-10 text-center" style="border-color: var(--rule); background-color: var(--paper);">
             <PhTicket class="mx-auto text-4xl text-[#C99A3E]" aria-hidden="true" />
             <p class="mt-3 text-sm font-bold">لا توجد كوبونات خصم متاحة حالياً</p>
+            <p class="mt-1.5 text-xs" style="color: var(--muted);">ستظهر هنا أكواد الخصم الخاصة بك عند توفر عروض جديدة</p>
+            <RouterLink
+              :to="{ path: '/', hash: '#catalog' }"
+              class="btn-press mt-5 inline-flex items-center gap-2 rounded-xl bg-[#9E1B32] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#7D1426]"
+            >
+              <PhBookOpen class="text-base" aria-hidden="true" />
+              <span>تصفح الإصدارات</span>
+            </RouterLink>
           </div>
 
           <div v-else class="mt-6 space-y-4">

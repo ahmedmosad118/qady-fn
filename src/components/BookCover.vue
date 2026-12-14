@@ -9,7 +9,7 @@ import {
   PhScroll,
   PhShieldCheck,
 } from '@phosphor-icons/vue'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
   book: {
@@ -41,10 +41,29 @@ const ICON_MAP = {
 
 const bgClass = computed(() => THEME_BG[props.book.coverTheme] || THEME_BG.crimson)
 const IconComponent = computed(() => ICON_MAP[props.book.icon] || PhBookOpenText)
+
+const imageFailed = ref(false)
+watch(
+  () => props.book?.cover_image,
+  () => {
+    imageFailed.value = false
+  },
+)
+const showCoverImage = computed(() => Boolean(props.book?.cover_image) && !imageFailed.value)
 </script>
 
 <template>
+  <img
+    v-if="showCoverImage"
+    :src="book.cover_image"
+    :alt="book.title"
+    loading="lazy"
+    class="mx-auto rounded-lg object-cover shadow-md"
+    :class="sizeClass"
+    @error="imageFailed = true"
+  />
   <div
+    v-else
     class="book-cover-3d mx-auto flex flex-col justify-between rounded-lg p-2.5 text-white select-none"
     :class="[sizeClass, bgClass]"
   >
